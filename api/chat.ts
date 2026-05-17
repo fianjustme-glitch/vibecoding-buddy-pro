@@ -5,7 +5,15 @@ export default async function handler(req: any, res: any) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey || apiKey.trim() === "") {
+    return res.status(500).json({ 
+      error: "MISSING_API_KEY",
+      details: "API Key tidak terdeteksi di server. Pastikan GEMINI_API_KEY sudah diset di Environment Variables Vercel." 
+    });
+  }
+
+  const genAI = new GoogleGenerativeAI(apiKey);
   const model = genAI.getGenerativeModel({ 
     model: "gemini-2.0-flash",
     systemInstruction: `You are "VibeCoding Buddy Pro" - a high-end Technical Architect partner.
@@ -37,17 +45,24 @@ export default async function handler(req: any, res: any) {
   } catch (error: any) {
     console.error("Gemini API Error:", error);
     
-    // Check for Quota/Rate Limit Errors
-    if (error.message?.includes("429") || error.status === 429) {
+    // Check for specific Gemini API Errors
+    if (error.status === 429 || error.message?.includes("429")) {
       return res.status(429).json({ 
         error: "QUOTA_EXCEEDED",
-        details: "Batas penggunaan (Quota) API Key kamu sudah habis untuk saat ini. Silakan tunggu beberapa menit atau gunakan API Key lain." 
+        details: "Batas penggunaan (Quota) API Key kamu sudah habis. Tunggu 1-2 menit atau update kunci baru di Vercel." 
+      });
+    }
+
+    if (error.status === 401 || error.message?.includes("401") || error.message?.includes("API_KEY_INVALID")) {
+      return res.status(401).json({ 
+        error: "INVALID_KEY",
+        details: "API Key tidak valid atau belum terdaftar di Vercel Environment Variables." 
       });
     }
 
     return res.status(500).json({ 
-      error: "Buddy sedang mengalami gangguan transmisi data.",
-      details: error.message 
+      error: "SERVER_ERROR",
+      details: "Buddy sedang mengalami gangguan transmisi data: " + error.message 
     });
   }
 }
