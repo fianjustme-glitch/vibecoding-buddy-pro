@@ -1,0 +1,6 @@
+{
+  "name": "VibeCoding Buddy Workspace",
+  "description": "A high-perfomance, modular AI coding workspace focused on clean architecture and robust error handling.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
