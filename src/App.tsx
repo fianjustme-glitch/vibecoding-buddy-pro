@@ -81,17 +81,20 @@ export default function App() {
         }),
       });
 
-      if (!response.ok) throw new Error('Buddy offline');
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.details || errorData.error || 'Buddy offline');
+      }
       
       const data = await response.json();
       setMessages(prev => [...prev, { role: 'buddy', text: data.response }]);
       addLog("Payload received: SUCCESS", "info");
-    } catch (error) {
+    } catch (error: any) {
       console.error("Gagal mengirim pesan:", error);
-      addLog("Transmission failure: REJECTED", "error");
+      addLog(`Transmission failure: ${error.message}`, "error");
       setMessages(prev => [...prev, { 
         role: 'buddy', 
-        text: "Maaf Partner, sepertinya ada masalah koneksi pada modul komunikasi saya. Coba cek API Key atau jaringan kamu." 
+        text: `**ERROR_COMM: ${error.message}**\n\nMaaf Partner, sepertinya ada masalah pada modul komunikasi saya. ${error.message.includes('Quota') ? 'Quota API kamu sepertinya sudah habis.' : 'Coba cek API Key atau jaringan kamu.'}` 
       }]);
     } finally {
       setIsLoading(false);

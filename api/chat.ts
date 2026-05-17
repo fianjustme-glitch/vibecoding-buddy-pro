@@ -36,6 +36,15 @@ export default async function handler(req: any, res: any) {
     return res.json({ response: text });
   } catch (error: any) {
     console.error("Gemini API Error:", error);
+    
+    // Check for Quota/Rate Limit Errors
+    if (error.message?.includes("429") || error.status === 429) {
+      return res.status(429).json({ 
+        error: "QUOTA_EXCEEDED",
+        details: "Batas penggunaan (Quota) API Key kamu sudah habis untuk saat ini. Silakan tunggu beberapa menit atau gunakan API Key lain." 
+      });
+    }
+
     return res.status(500).json({ 
       error: "Buddy sedang mengalami gangguan transmisi data.",
       details: error.message 
